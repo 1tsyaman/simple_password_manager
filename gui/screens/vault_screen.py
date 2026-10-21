@@ -26,7 +26,7 @@ from gui.widgets.plus_button import PlusButton
 from gui.widgets.input_field import PasswordInputField
 from gui.utils.clipboard import copy_text
 
-from core.vault_loader import VaultSession
+from core.vault_session import VaultSession
 from core.password_manager.pwd_manager import PwdManager
 from core.settings.settings import Settings
 from core.etc.errors import (

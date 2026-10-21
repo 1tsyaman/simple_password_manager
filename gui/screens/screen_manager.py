@@ -19,7 +19,7 @@ from gui.widgets.vault_screen.search_bar import SearchBar
 
 from core.password_manager.pwd_manager import PwdManager
 from core.settings.settings import Settings
-from core.vault_loader import VaultSession
+from core.vault_session import VaultSession
 from core.etc.errors import (
 	PasswordError,
 	KeyLengthError,

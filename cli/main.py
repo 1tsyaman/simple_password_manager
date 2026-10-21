@@ -11,7 +11,7 @@ import cli.actions as act
 
 from core.password_manager.pwd_manager import PwdManager
 from core.settings.settings import Settings
-from core.vault_loader import VaultSession
+from core.vault_session import VaultSession
 from core.password_manager.entry import Entry
 from cli.input import (
 	get_key,

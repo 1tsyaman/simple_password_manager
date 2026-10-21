@@ -16,7 +16,7 @@ from gui.widgets.welcome_screen.card_widgets import NoVaultWidget, OpenVaultWidg
 
 import storage.io as io
 
-from core.vault_loader import VaultSession
+from core.vault_session import VaultSession
 from core.etc.errors import (
 	PasswordRequirementsError,
 	KeyLengthError,
