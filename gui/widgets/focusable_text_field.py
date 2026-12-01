@@ -114,8 +114,10 @@ class FocusableTextField(MDTextField, AndroidFocusBehaviour):
 	def __init__(
 		self,
 		*args,
-		trailing_icon: str = "",
-		trailing_callback: Callable | None = None,
+		trailing_icon		: str = "",
+		trailing_callback	: Callable | None = None,
+		multiline			: bool = False,
+		write_tab			: bool = False,
 		**kwargs
 	):
 		self.trailing_callback	= trailing_callback
@@ -127,6 +129,8 @@ class FocusableTextField(MDTextField, AndroidFocusBehaviour):
 		super().__init__(
 			self._trailing_icon_widget,
 			*args,
+			multiline=multiline,
+			write_tab=write_tab,
 			**kwargs
 		)
 

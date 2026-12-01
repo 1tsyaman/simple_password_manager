@@ -4,16 +4,16 @@ from kivy.uix.widget import Widget
 
 from kivymd.uix.button import MDButton, MDButtonText
 from kivymd.uix.dialog import (
-	MDDialog,
 	MDDialogIcon,
 	MDDialogHeadlineText,
 	MDDialogContentContainer,
 	MDDialogButtonContainer
 )
 
+from gui.dialogs.custom_dialog import CustomDialog
 from gui.widgets.input_field import InputField, PasswordInputField
 
-class NewVaultDialog(MDDialog):
+class NewVaultDialog(CustomDialog):
 	def __init__(
 		self,
 		create_vault_callback: Callable,
@@ -55,13 +55,13 @@ class NewVaultDialog(MDDialog):
 				MDButton(
 					MDButtonText(text="Cancel"),
 					style="text",
-					on_release=self._dismiss
+					on_release=lambda *_: self._dismiss()
 				),
 
 				MDButton(
 					MDButtonText(text="Create"),
 					style="text",
-					on_release=self._create
+					on_release=lambda *_: self._create()
 				),
 
 				spacing="8dp",
@@ -70,10 +70,10 @@ class NewVaultDialog(MDDialog):
 			**kwargs,
 		)
 
-	def _dismiss(self, _):
+	def _dismiss(self):
 		self.dismiss()
 
-	def _create(self, _):
+	def _create(self):
 		name			= self.name_field.text
 		password		= self.password_field.text
 		conf_password	= self.confirm_password_field.text
@@ -84,3 +84,11 @@ class NewVaultDialog(MDDialog):
 			password=password,
 			conf_password=conf_password
 		)
+
+	def on_enter_key(self) -> bool:
+		self._create()
+		return True
+
+	def on_escape_key(self) -> bool:
+		self._dismiss()
+		return True

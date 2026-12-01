@@ -7,15 +7,15 @@ from kivymd.uix.button import (
 	MDButtonText
 )
 from kivymd.uix.dialog import (
-	MDDialog,
 	MDDialogHeadlineText,
 	MDDialogContentContainer,
 	MDDialogButtonContainer,
 )
 
+from gui.dialogs.custom_dialog import CustomDialog
 from gui.widgets.input_field import InputField
 
-class RenameVaultDialog(MDDialog):
+class RenameVaultDialog(CustomDialog):
 	def __init__(
 		self,
 		vault_name: str,
@@ -70,3 +70,11 @@ class RenameVaultDialog(MDDialog):
 			old_name=self.vault_name,
 			new_name=self.vault_name_field.text
 		)
+
+	def on_enter_key(self) -> bool:
+		self._rename_callback()
+		return True
+
+	def on_escape_key(self) -> bool:
+		self.dismiss()
+		return True

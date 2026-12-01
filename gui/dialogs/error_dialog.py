@@ -5,17 +5,18 @@ from kivy.uix.widget import Widget
 from kivymd.uix.label import MDLabel
 from kivymd.uix.button import MDButton, MDButtonText
 from kivymd.uix.dialog import (
-	MDDialog,
 	MDDialogButtonContainer,
 	MDDialogHeadlineText,
 	MDDialogSupportingText,
 	MDDialogIcon
 )
 
+from gui.dialogs.custom_dialog import CustomDialog
+
 """
 	Callback functions should take an argument dialog: ErrorDialog
 """
-class ErrorDialog(MDDialog):
+class ErrorDialog(CustomDialog):
 	def __init__(
 		self,
 		error_title: str,
@@ -35,7 +36,7 @@ class ErrorDialog(MDDialog):
 			MDButton(
 				MDButtonText(text=first_button_label),
 				style="text",
-				on_release=self._first_callback
+				on_release=lambda *_: self._first_callback()
 			)
 		)
 
@@ -44,7 +45,7 @@ class ErrorDialog(MDDialog):
 				MDButton(
 					MDButtonText(text=second_button_label),
 					style="text",
-					on_release=self._second_callback
+					on_release=lambda *_: self._second_callback()
 				)
 			)
 
@@ -71,12 +72,16 @@ class ErrorDialog(MDDialog):
 			**kwargs,
 		)
 
-	def _first_callback(self, _):
+	def _first_callback(self):
 		if self.first_button_callback is not None:
 			self.first_button_callback(dialog=self)
 		else:	# Default behaviour for first button
 			self.dismiss()
 
-	def _second_callback(self, _):
+	def _second_callback(self):
 		if self.second_button_callback is not None:
 			self.second_button_callback(dialog=self)
+
+	def on_enter_key(self) -> bool:
+		self._first_callback()
+		return True

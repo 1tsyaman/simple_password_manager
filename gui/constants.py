@@ -1,1 +1,4 @@
-PASSWORD_MASK = "\u2022" # "●"
+PASSWORD_MASK	= "\u2022" # "●"
+ENTER_KEY		= 13
+ESCAPE_KEY		= 27
+TAB_KEY			= 9

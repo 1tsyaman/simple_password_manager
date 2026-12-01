@@ -15,7 +15,9 @@ class ReadOnlyTextField(MDBoxLayout):
 		self,
 		leading_icon	: str,
 		text			: str,
-		copy_callback	: Callable | None = None,	# if no callback is passed, the button is disabled (but visible)
+		copy_callback	: Callable | None = None,	# if no callback is passed, the button is disabled (but visible),
+		multiline		: bool = False,
+		write_tab		: bool = False,
 		*args,
 		**kwargs
 	):
@@ -33,6 +35,8 @@ class ReadOnlyTextField(MDBoxLayout):
 				icon=leading_icon,
 			),
 			text=text,
+			multiline=multiline,
+			write_tab=write_tab,
 			readonly=True,	# sets 'is_focusable=False' implicitly
 			size_hint_x=1,
 		)

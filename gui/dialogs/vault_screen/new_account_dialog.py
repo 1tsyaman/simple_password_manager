@@ -4,18 +4,16 @@ from kivy.uix.widget import Widget
 
 from kivymd.uix.button import MDButton, MDButtonText
 from kivymd.uix.dialog import (
-	MDDialog,
 	MDDialogIcon,
 	MDDialogHeadlineText,
 	MDDialogContentContainer,
 	MDDialogButtonContainer
 )
 
+from gui.dialogs.custom_dialog import CustomDialog
 from gui.widgets.input_field import InputField, PasswordInputField
 
-from core.pwd_manager import PwdManager
-
-class NewAccountDialog(MDDialog):
+class NewAccountDialog(CustomDialog):
 	def __init__(
 		self,
 		add_account_callback	: Callable,
@@ -67,13 +65,13 @@ class NewAccountDialog(MDDialog):
 				MDButton(
 					MDButtonText(text="Cancel"),
 					style="text",
-					on_release=self._dismiss
+					on_release=lambda *_: self._dismiss()
 				),
 
 				MDButton(
 					MDButtonText(text="Add"),
 					style="text",
-					on_release=self._add
+					on_release=lambda *_: self._add()
 				),
 
 				spacing="8dp",
@@ -82,10 +80,10 @@ class NewAccountDialog(MDDialog):
 			**kwargs,
 		)
 
-	def _dismiss(self, instance):
+	def _dismiss(self):
 		self.dismiss()
 
-	def _add(self, instance):
+	def _add(self):
 		website			= self.website_field.text
 		username		= self.username_field.text
 		password		= self.password_field.text
@@ -98,3 +96,11 @@ class NewAccountDialog(MDDialog):
 			password=password,
 			description=description
 		)
+
+	def on_enter_key(self) -> bool:
+		self._add()
+		return True
+
+	def on_escape_key(self) -> bool:
+		self._dismiss()
+		return True

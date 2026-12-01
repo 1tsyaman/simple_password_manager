@@ -4,16 +4,17 @@ from kivy.uix.widget import Widget
 
 from kivymd.uix.button import MDButton, MDButtonText
 from kivymd.uix.dialog import (
-	MDDialog,
 	MDDialogIcon,
 	MDDialogHeadlineText,
 	MDDialogContentContainer,
 	MDDialogButtonContainer
 )
 
+
+from gui.dialogs.custom_dialog import CustomDialog
 from gui.widgets.input_field import InputField, PasswordInputField
 
-class ChangePasswordDialog(MDDialog):
+class ChangePasswordDialog(CustomDialog):
 	def __init__(
 		self,
 		change_password_callback: Callable,
@@ -50,13 +51,13 @@ class ChangePasswordDialog(MDDialog):
 				MDButton(
 					MDButtonText(text="Cancel"),
 					style="text",
-					on_release=self._dismiss
+					on_release=lambda *_: self._dismiss()
 				),
 
 				MDButton(
 					MDButtonText(text="Confirm"),
 					style="text",
-					on_release=self._confirm
+					on_release=lambda *_: self._confirm()
 				),
 
 				spacing="8dp",
@@ -65,10 +66,10 @@ class ChangePasswordDialog(MDDialog):
 			**kwargs,
 		)
 
-	def _dismiss(self, _):
+	def _dismiss(self):
 		self.dismiss()
 
-	def _confirm(self, _):
+	def _confirm(self):
 		password		= self.password_field.text
 		conf_password	= self.confirm_password_field.text
 
@@ -77,3 +78,11 @@ class ChangePasswordDialog(MDDialog):
 			password=password,
 			conf_password=conf_password
 		)
+
+	def on_enter_key(self) -> bool:
+		self._confirm()
+		return True
+
+	def on_escape_key(self) -> bool:
+		self._dismiss()
+		return True

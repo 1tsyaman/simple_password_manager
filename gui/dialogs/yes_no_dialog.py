@@ -5,14 +5,15 @@ from kivy.uix.widget import Widget
 from kivymd.app import MDApp
 from kivymd.uix.button import MDButton, MDButtonText
 from kivymd.uix.dialog import (
-	MDDialog,
 	MDDialogHeadlineText,
 	MDDialogSupportingText,
 	MDDialogIcon,
 	MDDialogButtonContainer
 )
 
-class YesNoDialog(MDDialog):
+from gui.dialogs.custom_dialog import CustomDialog
+
+class YesNoDialog(CustomDialog):
 	def __init__(
 		self,
 		headline		: str,
@@ -100,3 +101,7 @@ class YesNoDialog(MDDialog):
 
 		if self.no_callback is not None:
 			self.no_callback
+
+	def on_enter_key(self) -> bool:
+		self._yes_callback()
+		return True

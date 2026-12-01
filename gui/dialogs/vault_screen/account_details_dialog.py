@@ -6,13 +6,14 @@ from kivy.uix.widget import Widget
 from kivymd.app import MDApp
 from kivymd.uix.button import MDButton, MDButtonText
 from kivymd.uix.dialog import (
-	MDDialog,
 	MDDialogIcon,
 	MDDialogHeadlineText,
 	MDDialogContentContainer,
 	MDDialogButtonContainer
 )
 
+
+from gui.dialogs.custom_dialog import CustomDialog
 from gui.widgets.ro_text_field import (
 	ReadOnlyTextField,
 	TotpReadOnlyTextField,
@@ -21,7 +22,7 @@ from gui.widgets.ro_text_field import (
 from gui.widgets.vault_screen.account_list import AccountEntry
 from gui.dialogs.yes_no_dialog import YesNoDialog
 
-class AccountDetailsDialog(MDDialog):
+class AccountDetailsDialog(CustomDialog):
 	def __init__(
 		self,
 		website					: str,
@@ -76,7 +77,8 @@ class AccountDetailsDialog(MDDialog):
 		self.description_field = ReadOnlyTextField(
 			leading_icon="text",
 			text=description,
-			copy_callback=copy_callback
+			copy_callback=copy_callback,
+			multiline=True,
 		)
 
 		if totp_code != "":
@@ -127,7 +129,7 @@ class AccountDetailsDialog(MDDialog):
     			text_color=app.theme_cls.errorColor,
 			),
 			style="text",
-			on_release=self.show_delete_confirmation_dialog
+			on_release=lambda *_: self.show_delete_confirmation_dialog()
 		)
 
 		# Modification state (determines the behaviours of the buttons)
@@ -154,13 +156,13 @@ class AccountDetailsDialog(MDDialog):
 				MDButton(
 					self.dismiss_button_label,
 					style="text",
-					on_release=self._dismiss_or_cancel
+					on_release=lambda *_: self._dismiss_or_cancel()
 				),
 
 				MDButton(
 					self.modify_button_label,
 					style="text",
-					on_release=self._modify_or_save
+					on_release=lambda *_: self._modify_or_save()
 				),
 
 				self.delete_button,
@@ -170,6 +172,16 @@ class AccountDetailsDialog(MDDialog):
 			*args,
 			**kwargs,
 		)
+
+		self.auto_dismiss = False
+
+	def on_enter_key(self) -> bool:
+		self._modify_or_save()
+		return True
+
+	def on_escape_key(self) -> bool:
+		self._dismiss_or_cancel()
+		return True
 
 	def update_totp_field(self):
 		if self.time_remaining == 0 and self.totp_callback is not None:
@@ -229,19 +241,19 @@ class AccountDetailsDialog(MDDialog):
 		self.modification_in_process = False
 		self._toggle_modification_mode()
 
-	def _modify_or_save(self, instance):
+	def _modify_or_save(self):
 		if not self.modification_in_process:
 			self._modify()
 		else:
 			self._save()
 
-	def _dismiss_or_cancel(self, instance):
+	def _dismiss_or_cancel(self):
 		if not self.modification_in_process:
 			self.dismiss()
 		else:
 			self._cancel()
 
-	def show_delete_confirmation_dialog(self, instance):
+	def show_delete_confirmation_dialog(self):
 		YesNoDialog(
 			headline="Are you sure?",
 			message="Deleted accounts cannot be restored",
