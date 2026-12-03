@@ -1,94 +1,54 @@
 from collections.abc import Callable
-from typing import Any
 
-from kivymd.uix.boxlayout import MDBoxLayout
-from kivymd.uix.button import MDIconButton
-from kivymd.uix.textfield import (
-	MDTextFieldLeadingIcon,
-)
-
-from gui.widgets.focusable_text_field import FocusableTextField
+from gui.widgets.input_field import InputFieldWithButton
 from gui.constants import PASSWORD_MASK
 
-class ReadOnlyTextField(MDBoxLayout):
+
+class ReadOnlyTextField(InputFieldWithButton):
 	def __init__(
 		self,
 		leading_icon	: str,
 		text			: str,
-		copy_callback	: Callable | None = None,	# if no callback is passed, the button is disabled (but visible),
+		copy_callback	: Callable[[str], object] | None = None,
 		multiline		: bool = False,
 		write_tab		: bool = False,
 		*args,
 		**kwargs
 	):
 		super().__init__(
-			orientation="horizontal",
-			adaptive_height=True,
-			spacing="4dp",
+			leading_icon,
+			text,
+			"content-copy",
+			None,
+			multiline,
+			write_tab,
 			*args,
 			**kwargs
 		)
+
 		self.copy_callback = copy_callback
-
-		self.field = FocusableTextField(
-			MDTextFieldLeadingIcon(
-				icon=leading_icon,
-			),
-			text=text,
-			multiline=multiline,
-			write_tab=write_tab,
-			readonly=True,	# sets 'is_focusable=False' implicitly
-			size_hint_x=1,
-		)
-
-		self.copy_button = MDIconButton(
-			icon="content-copy",
-			pos_hint={
-				"center_x": 0.5,
-				"center_y": 0.5,
-			},
-			on_release=lambda _: self.button_callback()
-		)
-
-		if copy_callback is None:
-			self._disable_button(self.copy_button)	
-
-		self.add_widget(self.field)
-		self.add_widget(self.copy_button)
-
-	def set_text(self, text: str):
-		self.field.text = text
-
-	def get_text(self) -> str:
-		return self.field.text
-
-	def set_read_only(self):
 		self.field.readonly = True
+		self.field.is_focusable = False
 
-	def set_read_write(self):
-		self.field.readonly		= False
-		self.field.is_focusable	= True	# Has to be set explicity
+		if self.copy_callback is not None:
+			self._enable_button()
 
-	def button_callback(self):
+	def button_callback(self) -> None:
 		if self.copy_callback is not None:
 			self.copy_callback(self.field.text)
 
-	def _disable_button(
-		self,
-		button: MDIconButton
-	):
-		button.opacity = 0.5
-		button.disabled = True
+	def set_read_only(self):
+		self.field.focus = False
+		self.field.readonly = True
+		self.field.is_focusable = False
 
-	def _enable_button(
-		self,
-		button: MDIconButton
-	):
-		button.opacity = 1
-		button.disabled = False
+	def set_read_write(self):
+		self.field.readonly		= False
+		self.field.is_focusable	= True
+
 
 class PasswordReadOnlyText(ReadOnlyTextField):
-	def	__init__(
+	def __init__(
 		self,
 		*args,
 		**kwargs
@@ -121,41 +81,44 @@ class TotpReadOnlyTextField(ReadOnlyTextField):
 	def __init__(
 		self,
 		secondary_icon		: str = "",
-		secondary_callback	: Callable | None = None,
+		secondary_callback	: Callable[[], object] | None = None,
 		*args,
 		**kwargs
 	):
-		# True -> primary callback: copy, False -> secondary callback
+		# True -> primary callback: copy
+		# False -> secondary callback
 		self.primary_callback	= True
 		self.secondary_callback = secondary_callback
 		self.secondary_icon		= secondary_icon
 
-		super().__init__(*args, **kwargs)
+		super().__init__(
+			*args,
+			**kwargs
+		)
 
-
-	def button_callback(self):
+	def button_callback(self) -> None:
 		if self.primary_callback:
 			if self.copy_callback is not None:
-				totp_code = self.field.text[:3] + self.field.text[4:7]	# only copy the TOTP code
+				totp_code = self.field.text[:3] + self.field.text[4:7]
 				self.copy_callback(totp_code)
 		else:
 			if self.secondary_callback is not None:
 				self.secondary_callback()
 
-	"""
-		Switches copy button between copy and 'secondary' callback and icon
-	"""
 	def toggle_secondary_callback(self):
+		"""
+			Switches between the copy and secondary callback and icon.
+		"""
 		self.primary_callback = not self.primary_callback
 
 		if self.primary_callback:
-			self.copy_button.icon	= "content-copy"
-			enable_condition		= self.copy_callback is not None
+			self.button.icon	= "content-copy"
+			enable_condition	= self.copy_callback is not None
 		else:
-			self.copy_button.icon	= self.secondary_icon
-			enable_condition		= self.secondary_callback is not None
+			self.button.icon	= self.secondary_icon
+			enable_condition	= self.secondary_callback is not None
 
 		if enable_condition:
-			self._enable_button(self.copy_button)
+			self._enable_button()
 		else:
-			self._disable_button(self.copy_button)
+			self._disable_button()

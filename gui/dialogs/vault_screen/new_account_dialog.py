@@ -32,12 +32,14 @@ class NewAccountDialog(CustomDialog):
 		self.password_field				= PasswordInputField(
 			title="Password",
 			icon="key",
-			trailing_icon="auto-fix",
+			password_mask=False,
+			trailing_icon="dice-multiple-outline",
 			trailing_callback=lambda *_: setattr(self.password_field, "text", random_pwd_callback())
 		)
 		self.description_field			= InputField(
 			title="Description",
-			icon="text"
+			icon="text",
+			multiline=True
 		)
 		self.add_account_callback		= add_account_callback
 

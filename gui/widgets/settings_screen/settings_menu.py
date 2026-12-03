@@ -19,6 +19,7 @@ class SettingsMenu(MDScrollView):
 		settings				: dict,
 		change_callback			: Callable[[str, config_t], None],
 		theme_callback			: Callable[[str], None],
+		spec_reset_callback		: Callable[[], str],
 		allowed_special_chars	: list[str],
 		numeric_ranges			: dict[str, tuple[int, int]],
 		**kwargs
@@ -32,6 +33,7 @@ class SettingsMenu(MDScrollView):
 		self.settings				= settings
 		self.change_callback		= change_callback
 		self.theme_callback			= theme_callback
+		self.spec_reset_callback	= spec_reset_callback
 		self.numeric_ranges			= numeric_ranges
 		self.allowed_special_chars	= allowed_special_chars
 
@@ -59,9 +61,9 @@ class SettingsMenu(MDScrollView):
 
 	def _add_setting(
 		self,
-		section: str,
-		key: str,
-		value: config_t
+		section		: str,
+		key			: str,
+		value		: config_t
 	):
 		title = key.replace("_", " ").capitalize()
 
@@ -89,15 +91,26 @@ class SettingsMenu(MDScrollView):
 				["Light", "Dark"]
 			)
 
+		elif key == "special_chars":
+			self._add_text_with_button(
+				section=section,
+				key=key,
+				title=title,
+				value=str(value),
+				button_icon="restore",
+				button_callback=self._spec_reset,
+				cleanup_callback=self._get_clean_special_char_string
+			)
+
 		else:
 			self._add_text(section, key, title, str(value))
 
 	def _add_switch(
 		self,
-		section: str,
-		key: str,
-		title: str,
-		value: bool
+		section		: str,
+		key			: str,
+		title		: str,
+		value		: bool
 	):
 		self.content.add_widget(
 			SwitchSetting(
@@ -109,12 +122,12 @@ class SettingsMenu(MDScrollView):
 
 	def _add_number(
 		self,
-		section: str,
-		key: str,
-		title: str,
-		value: int,
-		minimum: int,
-		maximum: int
+		section		: str,
+		key			: str,
+		title		: str,
+		value		: int,
+		minimum		: int,
+		maximum		: int
 	):
 		self.content.add_widget(
 			SliderSetting(
@@ -128,27 +141,49 @@ class SettingsMenu(MDScrollView):
 
 	def _add_text(
 		self,
-		section: str,
-		key: str,
-		title: str,
-		value: str
+		section				: str,
+		key					: str,
+		title				: str,
+		value				: str,
+		cleanup_callback	: Callable[[str], str] | None = None,
 	):
 		self.content.add_widget(
 			TextSetting(
 				title=title,
 				value=value,
 				set_value_callback=lambda text: self._set_value(section, key, text),
-				text_cleanup_callback=self._get_clean_special_char_string
+				text_cleanup_callback=cleanup_callback
+			)
+		)
+
+	def _add_text_with_button(
+		self,
+		section				: str,
+		key					: str,
+		title				: str,
+		value				: str,
+		cleanup_callback	: Callable[[str], str] | None = None,
+		button_icon			: str = "",
+		button_callback		: Callable[[TextSetting], object] | None = None,
+	):
+		self.content.add_widget(
+			TextSetting(
+				title=title,
+				value=value,
+				set_value_callback=lambda text: self._set_value(section, key, text),
+				button_icon=button_icon,
+				button_callback=button_callback,
+				text_cleanup_callback=cleanup_callback
 			)
 		)
 
 	def _add_choice(
 		self,
-		section: str,
-		key: str,
-		title: str,
-		value: str,
-		options: list[str]
+		section		: str,
+		key			: str,
+		title		: str,
+		value		: str,
+		options		: list[str]
 	):
 		self.content.add_widget(
 			ChoiceSetting(
@@ -161,9 +196,9 @@ class SettingsMenu(MDScrollView):
 
 	def _set_value(
 		self,
-		section: str,
-		key: str,
-		value: config_t
+		section	: str,
+		key		: str,
+		value	: config_t
 	):
 		self.settings[section][key] = value
 
@@ -189,3 +224,11 @@ class SettingsMenu(MDScrollView):
 			res += char
 
 		return res
+
+	def _spec_reset(
+		self,
+		text_widget	: TextSetting,
+	) -> None:
+		text_widget.set_value(
+			value=self.spec_reset_callback()
+		)

@@ -30,13 +30,13 @@ class AccountDetailsDialog(CustomDialog):
 		password				: str,
 		description				: str,
 		copy_callback			: Callable,
-		totp_qr_callback		: Callable[..., str],
+		totp_qr_callback		: Callable[..., object],
 		modify_callback			: Callable,				# accepts an optional uri: str option
 		delete_callback			: Callable,
 		account_entry			: AccountEntry,
 		totp_code				: str = "",
 		totp_time_remaining		: int = 0,
-		totp_callback			: Callable | None = None,
+		totp_callback			: Callable[[str, str], tuple[str, int]] | None = None,
 		*args,
 		**kwargs
 	):
@@ -58,6 +58,7 @@ class AccountDetailsDialog(CustomDialog):
 		self.modify_callback		= modify_callback
 		self.delete_callback		= delete_callback
 		self.totp_callback			= totp_callback
+		self._totp_event = None
 
 		self.website_field = ReadOnlyTextField(
 			leading_icon="web",
@@ -90,17 +91,10 @@ class AccountDetailsDialog(CustomDialog):
 				secondary_callback=lambda *_: totp_qr_callback(details_dialog=self)
 			)
 
-			# Set up a thread to update the code/timer
-			Clock.schedule_interval(
-				lambda *_: self.update_totp_field(),
-				1,	# once a second
-			)
-
 		else:
-			self.totp_code	= "TOTP not configured"
 			self.totp_field = TotpReadOnlyTextField(
 				leading_icon="timer-lock",
-				text=self.totp_code,
+				text=self._format_totp_string(),
 				secondary_icon="qrcode",
 				secondary_callback=lambda *_: totp_qr_callback(details_dialog=self)
 			)
@@ -114,7 +108,7 @@ class AccountDetailsDialog(CustomDialog):
 		]
 
 		# Store a reference for the button labels for modification
-		self.dismiss_button_label = MDButtonText(text="Cancel")		
+		self.dismiss_button_label = MDButtonText(text="Dismiss")
 		self.modify_button_label= MDButtonText(text="Modify")
 
 		# Get app for the app themes
@@ -175,6 +169,22 @@ class AccountDetailsDialog(CustomDialog):
 
 		self.auto_dismiss = False
 
+	def on_open(self, *args) -> None:
+		super().on_open(*args)
+		self._start_totp_timer()
+
+	def on_dismiss(self, *args) -> None:
+		if self._totp_event is not None:
+			self._totp_event.cancel()
+			self._totp_event = None
+		super().on_dismiss(*args)
+
+	def _start_totp_timer(self):
+		if self.totp_code and self.totp_callback is not None and self._totp_event is None:
+			self._totp_event = Clock.schedule_interval(
+				lambda _: self.update_totp_field(), 1
+			)
+
 	def on_enter_key(self) -> bool:
 		self._modify_or_save()
 		return True
@@ -184,10 +194,14 @@ class AccountDetailsDialog(CustomDialog):
 		return True
 
 	def update_totp_field(self):
-		if self.time_remaining == 0 and self.totp_callback is not None:
-			self.totp_code, self.time_remaining = self.totp_callback()
+		# Keep a staged QR preview visible until Save or Cancel.
+		if self.totp_uri is not None or not self.totp_code:
+			return
+
+		if self.time_remaining <= 1 and self.totp_callback is not None:
+			self.totp_code, self.time_remaining = self.totp_callback(self.website, self.username)
 		else:
-			self.time_remaining -= 1
+			self.time_remaining = max(0, self.time_remaining - 1)
 
 		self.totp_field.set_text(self._format_totp_string())
 
@@ -199,7 +213,6 @@ class AccountDetailsDialog(CustomDialog):
 		new_website = self.website_field.get_text()
 		new_username = self.username_field.get_text()
 		new_password = self.password_field.get_text()
-		new_totp_code = self.totp_field.get_text()
 		new_description = self.description_field.get_text()
 
 		if not self.modify_callback(
@@ -217,13 +230,15 @@ class AccountDetailsDialog(CustomDialog):
 		self.website		= new_website
 		self.username		= new_username
 		self.password		= new_password
-		self.totp_code		= new_totp_code
 		self.description	= new_description
 
 		if self.totp_uri is not None:
-			# Enable the copy button
-			self.totp_field.copy_callback = self.copy_callback
-
+			self.totp_uri = None
+			if self.totp_callback is not None:
+				self.totp_code, self.time_remaining = self.totp_callback(self.website, self.username)
+				self.totp_field.copy_callback = self.copy_callback
+				self._start_totp_timer()
+			self.totp_field.set_text(self._format_totp_string())
 
 		self.modification_in_process = False
 		self._toggle_modification_mode()
@@ -233,10 +248,12 @@ class AccountDetailsDialog(CustomDialog):
 		self.website_field.set_text(self.website)
 		self.username_field.set_text(self.username)
 		self.password_field.set_text(self.password)
-		self.totp_field.set_text(self.totp_code)
 		self.description_field.set_text(self.description)
 
 		self.totp_uri = None
+		if self.totp_code and self.totp_callback is not None:
+			self.totp_code, self.time_remaining = self.totp_callback(self.website, self.username)
+		self.totp_field.set_text(self._format_totp_string())
 
 		self.modification_in_process = False
 		self._toggle_modification_mode()
@@ -275,6 +292,8 @@ class AccountDetailsDialog(CustomDialog):
 		uri: str,
 		preview_code: str
 	):
+		if not self.modification_in_process or not self._dialog_active:
+			return
 		self.totp_uri = uri
 		self.totp_field.set_text(preview_code)
 
@@ -311,4 +330,6 @@ class AccountDetailsDialog(CustomDialog):
 			self.delete_button.opacity = 1
 
 	def _format_totp_string(self) -> str:
+		if not self.totp_code:
+			return "TOTP not configured"
 		return f"{self.totp_code[:3]} {self.totp_code[3:]}   •   {self.time_remaining:02d}s"	# pad with 0s to 2 digits

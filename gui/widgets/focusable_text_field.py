@@ -24,7 +24,10 @@ class AndroidFocusBehaviour:
 			We only take the y coordinates
 			
 		"""
-		field_bottom = self.to_window(0, 0)[1]
+		if not self.focus or self._get_dialog() is not dialog:
+			return
+
+		field_bottom = self.to_window(*self.pos)[1]
 		required_bottom = keyboard_height + dp(12)	# Add 12 dp padding
 
 		if field_bottom >= required_bottom:
@@ -134,6 +137,8 @@ class FocusableTextField(MDTextField, AndroidFocusBehaviour):
 			**kwargs
 		)
 
+		self.trailing_icon = trailing_icon
+
 		self.bind(
 			focus=self._handle_focus,
 			trailing_icon=self._switch_icon
@@ -160,7 +165,7 @@ class FocusableTextField(MDTextField, AndroidFocusBehaviour):
 		Workaround to make the icon behave like a clickable button
 	"""
 	def on_touch_down(self, touch):
-		if self.trailing_callback is not None:
+		if not self.disabled and self.trailing_callback is not None and self.trailing_icon:
 			"""
 				The icon is not an actual widget, rather is a shape drawn by KivyMd.
 				We get the coordinates it occupies from KivyMd

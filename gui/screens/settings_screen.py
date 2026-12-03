@@ -61,10 +61,7 @@ class SettingsScreen(MDScreen):
 
 	def refresh(self):
 		top_bar = SettingsScreenTopBar(
-			back_callback=lambda *_: self.screen_manager.back_to_vault(
-										pwd_manager=self.pwd_manager,
-										vault_name=self.vault_name
-									)
+			back_callback=lambda *_: self.on_back()
 		)
 
 		self.screen_manager.switch_top_bar(top_bar)
@@ -80,8 +77,15 @@ class SettingsScreen(MDScreen):
 				numeric_ranges=NUMERIC_RANGES,
 				change_callback=self.update_settings,
 				theme_callback=self.apply_theme,
+				spec_reset_callback=self.spec_reset,
 				allowed_special_chars=SPECIAL_CHARS
 			)
+		)
+
+	def on_back(self):
+		self.screen_manager.back_to_vault(
+			pwd_manager=self.pwd_manager,
+			vault_name=self.vault_name
 		)
 
 	def update_settings(
@@ -99,6 +103,9 @@ class SettingsScreen(MDScreen):
 		theme: str
 	):
 		self.app.apply_theme(theme)
+
+	def spec_reset(self) -> str:
+		return self.settings_obj.get_default_spec_chars()
 
 
 	def on_leave(self, *args):

@@ -46,6 +46,7 @@ class SimplePasswordManagerApp(MDApp):
 		Window.bind(
 			on_touch_down=	lambda *_: self.reset_watchdog(),
 			on_key_down=	lambda *_: self.reset_watchdog(),
+			on_key_up=		lambda *_: self.reset_watchdog(),
 			on_keyboard=	lambda 	window,
 									key,
 									scancode,
@@ -69,7 +70,8 @@ class SimplePasswordManagerApp(MDApp):
 			self.cancel_watchdog_if_scheduled()
 			self.lock_vault()
 
-		self.enable_lockdown()
+		if not self.watchdog_enabled:
+			self.enable_lockdown()
 		return super().on_resume()
 
 	def schedule_watchdog(self):
@@ -86,6 +88,8 @@ class SimplePasswordManagerApp(MDApp):
 			self.watchdog_thread = None
 
 	def reset_watchdog(self):
+		if not self.watchdog_enabled:
+			return
 		self.cancel_watchdog_if_scheduled()
 		self.schedule_watchdog()
 
@@ -145,7 +149,9 @@ class SimplePasswordManagerApp(MDApp):
 		self,
 		key: int
 	) -> bool:
-		if key == 27:	# Anroid back button / Esc
+		if key == 27:	# Android back button / Esc
+			if any(isinstance(widget, MDDialog) for widget in Window.children):
+				return True
 			self.screen_manager.current_screen.on_back()
 			return True	# Consume this event (interception)
 

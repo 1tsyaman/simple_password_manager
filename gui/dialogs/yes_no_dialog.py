@@ -100,7 +100,11 @@ class YesNoDialog(CustomDialog):
 		self.dismiss()
 
 		if self.no_callback is not None:
-			self.no_callback
+			self.no_callback()
+
+	def on_escape_key(self) -> bool:
+		self._no_callback()
+		return True
 
 	def on_enter_key(self) -> bool:
 		self._yes_callback()

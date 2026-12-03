@@ -173,8 +173,11 @@ class Settings:
 		if not self._key_is_set():
 			raise SettingsKeyNotSetError
 
-		self.settings = DEFAULT_SETTINGS
+		self.settings = copy.deepcopy(DEFAULT_SETTINGS)
 		self.sync_to_file()
+
+	def get_default_spec_chars(self) -> str:
+		return DEFAULT_SETTINGS["Password Generation"]["special_chars"]
 
 	def _key_is_set(self) -> bool:
 		with self._lock:

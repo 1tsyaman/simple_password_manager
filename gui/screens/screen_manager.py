@@ -2,7 +2,6 @@ from typing import TYPE_CHECKING
 from threading import Lock
 
 from kivymd.uix.widget import Widget
-from kivymd.uix.dialog import MDDialog
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.screenmanager import MDScreenManager
 from kivymd.uix.transition import MDSharedAxisTransition
@@ -234,7 +233,7 @@ class AppScreenManager(MDScreenManager):
 		vault_name	: str
 	):
 		self.vault_screen.pwd_manager = pwd_manager
-		self.vault_screen.login_dialog = MDDialog()	# bogus dialog
+		self.vault_screen.login_dialog = None
 		self.switch_screen(
 			"vault",
 			vault_name=vault_name
@@ -308,8 +307,7 @@ class AppScreenManager(MDScreenManager):
 			ErrorDialog(
 				error_title="Error",
 				error_message="Could not switch screens, check log.",
-				first_button_callback=lambda *_: self.exit_app()		# if lock_vault flag is set
-							if lock_vault else None						# 'Dismiss' closes the app
+				first_button_callback=(lambda **_: self.exit_app()) if lock_vault else None
 			).open()
 			log(
 				message=f"Attribute {attribute} is not associated with the screen manager option: Screen: {screen}."

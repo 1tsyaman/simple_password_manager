@@ -147,7 +147,7 @@ class VaultScreen(MDScreen):
 
 		self.force_exit_vault = False
 
-		dialog: MDDialog = self.login_dialog
+		dialog: MDDialog | None = self.login_dialog
 		self.load_accounts(dialog=dialog)
 
 	def on_back(self):
@@ -169,7 +169,7 @@ class VaultScreen(MDScreen):
 
 	def load_accounts(
 		self,
-		dialog: MDDialog
+		dialog: MDDialog | None
 	):
 		self.account_list_widget : AccountList = AccountList()
 
@@ -184,7 +184,8 @@ class VaultScreen(MDScreen):
 			self.main_container.clear_widgets()
 			self.main_container.add_widget(NoAccountsLabel())
 
-			dialog.dismiss()
+			if dialog is not None:
+				dialog.dismiss()
 			return
 
 		# Otherwise, load accounts in batches to keep UI responsive
@@ -337,6 +338,7 @@ class VaultScreen(MDScreen):
 			"modify_callback":		self.modify_account_details,
 			"delete_callback":		self.delete_account,
 			"account_entry":		instance,
+			"totp_callback":		self.pwd_manager.get_totp,
 		}
 
 		try:
@@ -344,7 +346,6 @@ class VaultScreen(MDScreen):
 
 			kwargs["totp_code"]				= totp_code
 			kwargs["totp_time_remaining"]	= time_remaining
-			kwargs["totp_callback"]			= lambda *_: self.pwd_manager.get_totp(website, username)
 
 		except NoSuchEntryError:
 			self.screen_manager.show_error_dialog(
@@ -385,14 +386,16 @@ class VaultScreen(MDScreen):
 
 				if new_totp_uri is not None:
 					self.pwd_manager.set_totp_config_uri(
-						website=website,
-						username=username,
+						website=new_website,
+						username=new_username,
 						uri=new_totp_uri
 					)
 
-		except (NoSuchEntryError, TotpUriError) as e:
+		except (NoSuchEntryError, EntryExistsError, TotpUriError) as e:
 			if isinstance(e, NoSuchEntryError):
 				message = "Vault state is inconsistent: Modified entry does not exist!"
+			elif isinstance(e, EntryExistsError):
+				message = "Website/username combination already exists"
 			else:
 				message = "Failed to set up TOTP"
 
@@ -733,14 +736,15 @@ class VaultScreen(MDScreen):
 		self,
 		details_dialog: AccountDetailsDialog,
 	):
-		# Temporarily disable lock down mechanisms
-		self.app.disable_lockdown()
-
 		if platform == "android":
+			# The external camera temporarily backgrounds the app.
+			self.app.disable_lockdown()
 			read_qr_code_from_camera(
-				callback=lambda uri: self._process_qr_code_uri(
-					uri=uri,
-					details_dialog=details_dialog
+				callback=lambda uri: Clock.schedule_once(
+					lambda _: self._process_qr_code_uri(
+						uri=uri,
+						details_dialog=details_dialog
+					)
 				)
 			)
 
