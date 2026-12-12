@@ -133,6 +133,8 @@ class AccountList(MDRecycleView):
 
 		self.data.pop(index)
 
+		self.data = self.data	# update the whole list to trigger a visual change		
+
 
 	"""
 		@raises:
