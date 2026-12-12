@@ -5,6 +5,7 @@ from hashlib import sha1
 from copy import copy, deepcopy
 from collections.abc import Callable
 from threading import RLock
+from datetime import datetime
 
 from core.encrypt import (
 	encrypt_data,
@@ -36,7 +37,8 @@ from core.constants import (
 	PWD,
 	TOTP_SECRET,
 	TOTP_URI,
-	PWD_LENGTH
+	PWD_LENGTH,
+	LAST_OPENED,
 )
 
 class PwdManager:
@@ -119,14 +121,18 @@ class PwdManager:
 		Assumes that self._lock is acquired
 	"""
 	def get_encrypted_vault(self) -> dict[str, str]:
-		data = {
-			f"{entry.get_website()}, {entry.get_username()}, {entry.get_description()}":
-				{
-					PWD: self.entries[entry][PWD],
-					TOTP_URI: self.entries[entry][TOTP_URI]
-				}
-					for entry in self.entries
-		}
+		data = {}
+		for entry in self.entries:
+			last_opened = entry.get_last_opened()
+			key = f"{entry.get_website()}, {entry.get_username()}, {entry.get_description()}"
+
+			data[key] = {
+				PWD				: self.entries[entry][PWD],
+				TOTP_URI		: self.entries[entry][TOTP_URI],
+				LAST_OPENED		: last_opened.isoformat()
+									if last_opened is not None
+									else None
+			}
 
 		return encrypt_data(
 			data=data,
@@ -195,19 +201,13 @@ class PwdManager:
 		password	: str,
 		description	: str
 	) -> None:
-		entry = Entry.create_entry(
+		self._add_entry(
 			website=website,
 			username=username,
-			description=description
+			password=password,
+			description=description,
+			last_opened=Entry.now(),
 		)
-
-		if not self.entry_exists(entry):
-			return self.__add_pwd_to_entry(
-				entry=entry,
-				password=password
-			)
-
-		raise EntryExistsError
 
 	"""
 		@raises:
@@ -220,7 +220,7 @@ class PwdManager:
 		new_website		: str,
 		new_username	: str,
 		new_password	: str,
-		new_description	: str		
+		new_description	: str,
 	):
 		entry = self.__get_entry_with_username_or_None(website, username)
 
@@ -230,6 +230,7 @@ class PwdManager:
 		entry.set_website(new_website)
 		entry.set_username(new_username)
 		entry.set_description(new_description)
+		entry.update_last_opened()
 
 		self.entries[entry][PWD] = new_password
 
@@ -292,10 +293,12 @@ class PwdManager:
 									"algorithm":	'algorithm',
 									"digits":		digits,
 									"period":		period"
-								}
+								},
+				"last_opened":	datetime.isoformat() | None
 			}
 		
 		"totp_config" can be {} if there is no config set up
+		"last_opened" can be None if not set
 	"""
 	def get_entries_as_json(self: PwdManager) -> list[dict]:
 		return [entry.get_json()
@@ -369,6 +372,21 @@ class PwdManager:
 		time_remaining = totp_config.seconds_remaining()
 
 		return totp_code, time_remaining
+
+	def get_last_opened(
+		self	: PwdManager,
+		website	: str,
+		username: str,
+	) -> datetime | None:
+		entry = self.__get_entry_with_username_or_None(
+			website=website,
+			username=username
+		)
+
+		if entry is not None:
+			return entry.get_last_opened()
+
+		raise NoSuchEntryError
 
 	def get_website_and_username_string_list(self: PwdManager) -> list[str]:
 		return [entry.get_website_username_pair_string() for entry in self.entries]
@@ -474,6 +492,25 @@ class PwdManager:
 		self.entries[entry][TOTP_SECRET]	= secret
 		self.entries[entry][TOTP_URI]		= uri
 
+	def update_last_opened(
+		self		: PwdManager,
+		website		: str,
+		username	: str,
+	) -> None:
+		"""
+			Raises:
+				NoSuchEntryError
+		"""
+		entry = self.__get_entry_with_username_or_None(
+			website=website,
+			username=username
+		)
+
+		if entry is not None:
+			return entry.update_last_opened()
+
+		raise NoSuchEntryError
+
 ####	Boolean methods		####
 
 	def has_totp(
@@ -498,6 +535,35 @@ class PwdManager:
 		return self._get_entry_reference_or_None(entry) is not None
 
 ####	Private methods		####
+
+	def _add_entry(
+		self		: PwdManager,
+		website		: str,
+		username	: str,
+		password	: str,
+		description	: str,
+		last_opened	: datetime | None
+	) -> None:
+		"""
+		Used internally. Allows leaving last_opened as None.
+
+		Raises:
+			EntryExistsError
+		"""
+		entry = Entry.create_entry(
+			website=website,
+			username=username,
+			description=description,
+			last_opened=last_opened,
+		)
+
+		if not self.entry_exists(entry):
+			return self.__add_pwd_to_entry(
+				entry=entry,
+				password=password
+			)
+
+		raise EntryExistsError
 
 	def _get_char_list(self) -> list[str]:
 		chars = copy(LETTERS_LOWER)
@@ -616,7 +682,8 @@ class PwdManager:
 		{
 			"website, username, description": {
 								PWD: 		"password",
-								TOTP_URI: 	"valid_uri"
+								TOTP_URI: 	"valid_uri",
+								last_opened: datetime.isoformat()
 							  },
 			.
 			.
@@ -662,12 +729,17 @@ class PwdManager:
 					for value in tup.split(",", 2)
 			)
 
+			last_opened = data[tup].get(LAST_OPENED, None)
+
 			try:
-				pwd_manager.add_entry(
+				pwd_manager._add_entry(
 					website=website,
 					username=username,
 					description=description,
-					password=data[tup][PWD]
+					password=data[tup][PWD],
+					last_opened=datetime.fromisoformat(last_opened)
+									if last_opened is not None
+									else None,
 				)
 
 			except EntryExistsError:

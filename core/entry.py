@@ -1,4 +1,8 @@
 from __future__ import annotations
+from datetime import (
+	datetime,
+	timezone
+)
 from core.totp import TOTP_Config
 from core.errors import (
 	EntryHasNoTotp,
@@ -7,10 +11,29 @@ from core.errors import (
 
 class Entry:
 	def __init__(self):
-		self.website	 : str					= ""
-		self.username    : str       			= ""
-		self.description : str       			= ""
-		self.totp_config : TOTP_Config | None	= None
+		self.website		: str					= ""
+		self.username		: str       			= ""
+		self.description	: str       			= ""
+		self.totp_config	: TOTP_Config | None	= None
+		self._last_opened	: datetime | None		= None 
+
+# Properties
+
+	@property
+	def last_opened(self) -> datetime | None:
+		return self._last_opened
+
+	@last_opened.setter
+	def last_opened(
+		self	: Entry,
+		value	: datetime | None
+	) -> None:
+		if value is not None:
+			if value.tzinfo is None or value.utcoffset() is None:
+				# timestamp not timezone-aware
+				raise ValueError("Expected a timezone-aware datetime")
+
+		self._last_opened = value
 
 ####	Getters		####
 
@@ -32,6 +55,9 @@ class Entry:
 			return self.totp_config
 
 		raise EntryHasNoTotp
+
+	def get_last_opened(self: Entry) -> datetime | None:
+		return self._last_opened
 
 ####	Setters		####
 
@@ -58,6 +84,12 @@ class Entry:
 		totp_config: TOTP_Config | None
 	):
 		self.totp_config = totp_config
+
+	def update_last_opened(self: Entry) -> None:
+		"""
+		Updates last opened to right now (in UTC)
+		"""
+		self._last_opened = self.now()
 
 ####	Boolean methods		####
 
@@ -96,13 +128,20 @@ class Entry:
 			+	f"Description: {self.description}"
 
 	def get_json(self: Entry):
+		"""
+			Returns:
+				Serialized json dictionary
+		"""
 		obj = {
 			"website":		self.website,
 			"username":		self.username,
 			"description":	self.description,
 			"totp_config":	self.totp_config.to_json()
 								if self.totp_config is not None
-								else {}
+								else {},
+			"last_opened":	self._last_opened.isoformat()
+								if self._last_opened is not None
+								else None
 		}
 
 		return obj
@@ -111,10 +150,11 @@ class Entry:
 
 	@staticmethod
 	def create_entry(
-		website: str,
-		username: str,
-		description: str = "",
-		totp_config: TOTP_Config | None = None
+		website		: str,
+		username	: str,
+		description	: str = "",
+		totp_config	: TOTP_Config | None = None,
+		last_opened	: datetime | None = None,
 	):
 		entry = Entry()
 
@@ -122,6 +162,7 @@ class Entry:
 		entry.username		= username
 		entry.description	= description
 		entry.totp_config	= totp_config
+		entry._last_opened	= last_opened
 
 		return entry
 
@@ -129,14 +170,24 @@ class Entry:
 		entry: {
 			"website":		"Facebook",
 			"username":		"sample_user",
-			"description":	"sample_desc"
+			"description":	"sample_desc",
+			"totp_config":	{
+								"issuer":		'issuer',
+								"account":		'account',
+								"algorithm":	'algorithm',
+								"digits":		digits,
+								"period":		period"
+							},
+			"last_opened":	"2026-12-12T22:13:45.116854+00:00"	// ISO format
 		}
 
-		@raises:
-			- InvalidEntryJSON
+		"totp_config" is {} if no TOTP config available
+		"last_opened" is None if not set
 	"""
 	@staticmethod
 	def from_json(entry: dict) -> Entry:
+		raise NotImplementedError("Update the implementation (to the docstring specification)")
+
 		try:
 			website		= entry["website"]
 			username	= entry["username"]
@@ -156,3 +207,7 @@ class Entry:
 
 		except (KeyError, TypeError):
 			raise InvalidEntryJSON
+
+	@staticmethod
+	def now() -> datetime:
+		return datetime.now(timezone.utc)

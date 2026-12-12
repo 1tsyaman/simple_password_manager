@@ -31,6 +31,7 @@ PWD_LENGTH		= 24
 PWD			= "pwd"
 TOTP_SECRET	= "totp_secret"
 TOTP_URI	= "totp_uri"
+LAST_OPENED	= "last_opened"
 
 ##			settings.py			##
 RELATIVE_CONFIG_PATH = "config/settings.json"
