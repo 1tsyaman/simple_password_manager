@@ -173,7 +173,9 @@ class VaultScreen(MDScreen):
 	):
 		self.account_list_widget : AccountList = AccountList()
 
-		accounts = self.pwd_manager.get_website_username_pair_list()
+		accounts = self.pwd_manager.get_website_username_pair_list(
+			sorted_by=PwdManager.sort_by_last_opened
+		)
 		self.number_accounts = len(accounts)	# store number of accounts
 		self.account_iterator = iter(accounts)	# create an iterator
 
@@ -316,8 +318,20 @@ class VaultScreen(MDScreen):
 		try:
 			password_desc = self.pwd_manager.get_password_and_description(
 				website=website,
-				username=username
+				username=username,
+				update_last_opened=True,
 			)
+
+			# Persist last_opened change
+			self.increment_change_version()
+
+			# TODO: whenever we refactor the code, make this change sync only on exit.
+			Thread(
+				target=self.sync_vault,
+				kwargs={"on_exit": False},
+				daemon=False	# daemon=False -> program will not exit until thread returns
+			).start()
+
 		except NoSuchEntryError:
 			self.screen_manager.show_error_dialog(
 				error_title="Error",
@@ -359,6 +373,12 @@ class VaultScreen(MDScreen):
 		AccountDetailsDialog(
 			**kwargs
 		).open()
+
+		# Update view
+		self.account_list_widget.update_last_opened(
+			website=website,
+			username=username
+		)
 
 	"""
 		Updates the internal state and starts an *asynchronous* thread to sync vault

@@ -99,6 +99,7 @@ class AccountList(MDRecycleView):
 				"on_click_callback":	on_click_callback
 			}
 		)
+		self._trigger_view_change()
 
 	def update_account(
 		self,
@@ -116,7 +117,22 @@ class AccountList(MDRecycleView):
 		data[index]["website"]	= new_website
 		data[index]["username"] = new_username
 
-		self.data = data	# update the whole list to trigger a visual change
+		self._trigger_view_change()
+
+	def update_last_opened(
+		self,
+		website		: str,
+		username	: str,
+	) -> None:
+		data = self.data
+		index = self._get_index(
+			website=website,
+			username=username
+		)
+
+		# Insert account at the front of the list
+		data.insert(0, data.pop(index))
+		self._trigger_view_change()
 
 	def remove_account(
 			self,
@@ -133,9 +149,7 @@ class AccountList(MDRecycleView):
 
 		self.data.pop(index)
 
-		self.data = self.data	# update the whole list to trigger a visual change		
-
-
+		self._trigger_view_change()
 	"""
 		@raises:
 			- IndexError
@@ -151,3 +165,9 @@ class AccountList(MDRecycleView):
 				return i
 
 		raise IndexError
+
+	def _trigger_view_change(self) -> None:
+		"""
+		Updates self.data to trigger view change (recycle view property)
+		"""
+		self.data = self.data

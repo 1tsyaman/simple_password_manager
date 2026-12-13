@@ -391,8 +391,29 @@ class PwdManager:
 	def get_website_and_username_string_list(self: PwdManager) -> list[str]:
 		return [entry.get_website_username_pair_string() for entry in self.entries]
 
-	def get_website_username_pair_list(self: PwdManager) -> list[tuple[str, str]]:
-		return [(entry.get_website(), entry.get_username()) for entry in self.get_entry_list()]
+	def get_website_username_pair_list(
+		self		: PwdManager,
+		sorted_by	: Callable[[Entry], tuple] | None = None,
+	) -> list[tuple[str, str]]:
+		"""
+			Args:
+				sort_by: Optional key function that takes an Entry and returns
+					a comparable value used to determine its sort order.
+					If None, the original insertion order is preserved.
+				
+				Static sorting stategies are available as static methods of PwdManager.
+
+			Returns:
+				A list of (website, username) tuples.
+		"""
+		entries = self.get_entry_list()
+
+		if sorted_by is not None:
+			entries = sorted(entries, key=sorted_by)
+
+		return [
+			(entry.get_website(), entry.get_username())	for entry in entries
+		]
 
 	"""
 		@raises:
@@ -400,8 +421,9 @@ class PwdManager:
 	"""
 	def get_password_and_description(
 		self: PwdManager,
-		website: str,
-		username: str
+		website				: str,
+		username			: str,
+		update_last_opened	: bool = False,
 	) -> dict[str, str]:
 		entry = self.__get_entry_with_username_or_None(
 			website=website,
@@ -410,6 +432,9 @@ class PwdManager:
 
 		if entry is None:
 			raise NoSuchEntryError
+
+		if update_last_opened:
+			self._update_last_opened(entry)
 
 		return {
 			"password": 	self.get_password(
@@ -506,10 +531,7 @@ class PwdManager:
 			username=username
 		)
 
-		if entry is not None:
-			return entry.update_last_opened()
-
-		raise NoSuchEntryError
+		return self._update_last_opened(entry)
 
 ####	Boolean methods		####
 
@@ -564,6 +586,19 @@ class PwdManager:
 			)
 
 		raise EntryExistsError
+
+	def _update_last_opened(
+		self	: PwdManager,
+		entry	: Entry | None,
+	) -> None:
+		"""
+		Raises:
+			NoSuchEntryError:
+		"""
+		if entry is not None:
+			return entry.update_last_opened()
+
+		raise NoSuchEntryError
 
 	def _get_char_list(self) -> list[str]:
 		chars = copy(LETTERS_LOWER)
@@ -676,6 +711,34 @@ class PwdManager:
 		).now()
 
 		return f"{totp_code[:3]} {totp_code[3:6]}"
+
+	@staticmethod
+	def sort_alphabetically(entry: Entry) -> tuple[str, str]:
+		"""
+			Sorting key for case-insensitive alphabetical ordering
+			by website, then by username.
+		"""
+		return (
+			entry.get_website().casefold(),
+			entry.get_username().casefold()
+		)
+
+	@staticmethod
+	def sort_by_last_opened(entry: Entry) -> tuple[bool, float, str, str]:
+		"""
+			Sorting key for ordering entries by most recently opened first.
+
+			Entries without a timestamp are placed last.
+			Entries with equal or missing timestamps are ordered
+			alphabetically by website, then by username (case-insensitive).
+		"""
+		last_opened = entry.get_last_opened()
+
+		return (
+			last_opened is None,
+			-last_opened.timestamp() if last_opened is not None else 0.0,
+			*PwdManager.sort_alphabetically(entry)
+		)
 
 	"""
 		decrypted_data has the following form:
