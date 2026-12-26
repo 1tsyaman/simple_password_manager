@@ -5,7 +5,7 @@
         <mxCell id="WIyWlLk6GJQsqaUBKTNV-0" />
         <mxCell id="WIyWlLk6GJQsqaUBKTNV-1" parent="WIyWlLk6GJQsqaUBKTNV-0" />
         <mxCell id="LNpx2pleW2fKAsGBtmiX-8" parent="WIyWlLk6GJQsqaUBKTNV-1" style="shape=module;align=left;spacingLeft=20;align=center;verticalAlign=top;whiteSpace=wrap;html=1;" value="Password Manager" vertex="1">
-          <mxGeometry height="560" width="850" x="610" y="1730" as="geometry" />
+          <mxGeometry height="560" width="850" x="560" y="1700" as="geometry" />
         </mxCell>
         <mxCell id="LNpx2pleW2fKAsGBtmiX-4" parent="WIyWlLk6GJQsqaUBKTNV-1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="Entry" vertex="1">
           <mxGeometry height="290" width="310" x="710" y="1790" as="geometry">
