@@ -1,0 +1,27 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="C5RBs43oDa-KdzZeNtuy" name="Page-1">
+    <mxGraphModel dx="1178" dy="649" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="5000" pageHeight="5000" math="0" shadow="0">
+      <root>
+        <mxCell id="WIyWlLk6GJQsqaUBKTNV-0" />
+        <mxCell id="WIyWlLk6GJQsqaUBKTNV-1" parent="WIyWlLk6GJQsqaUBKTNV-0" />
+        <mxCell id="LNpx2pleW2fKAsGBtmiX-8" parent="WIyWlLk6GJQsqaUBKTNV-1" style="shape=module;align=left;spacingLeft=20;align=center;verticalAlign=top;whiteSpace=wrap;html=1;" value="Password Manager" vertex="1">
+          <mxGeometry height="560" width="850" x="610" y="1730" as="geometry" />
+        </mxCell>
+        <mxCell id="LNpx2pleW2fKAsGBtmiX-4" parent="WIyWlLk6GJQsqaUBKTNV-1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="Entry" vertex="1">
+          <mxGeometry height="290" width="310" x="710" y="1790" as="geometry">
+            <mxRectangle height="30" width="100" x="1160" y="2130" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="LNpx2pleW2fKAsGBtmiX-5" parent="LNpx2pleW2fKAsGBtmiX-4" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="&lt;div&gt;+ website&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;: str&lt;/div&gt;&lt;div&gt;+ username&amp;nbsp; &amp;nbsp; &amp;nbsp;: str&lt;/div&gt;&lt;div&gt;+ description&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;: str&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;+ totp_config   : TOTPConfig&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;+ last_opened : datetime&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="82" width="310" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="LNpx2pleW2fKAsGBtmiX-6" parent="LNpx2pleW2fKAsGBtmiX-4" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+          <mxGeometry height="8" width="310" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="LNpx2pleW2fKAsGBtmiX-7" parent="LNpx2pleW2fKAsGBtmiX-4" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="&lt;div&gt;+ has_totp()&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;: bool&lt;/div&gt;&lt;div&gt;+ is_equal(other: entry)&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;: bool&lt;/div&gt;&lt;div&gt;+ get_dict()&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;: dict&lt;/div&gt;&lt;div&gt;&lt;u&gt;&lt;br&gt;&lt;/u&gt;&lt;/div&gt;&lt;div&gt;&lt;pre dir=&quot;ltr&quot;&gt;&lt;code&gt;&lt;u&gt;+ from_dict&lt;/u&gt;(entry: dict): Entry&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;div&gt;&lt;pre dir=&quot;ltr&quot;&gt;&lt;code&gt;&lt;u&gt;+ create_entry&lt;/u&gt;(website&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;: str,&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;       username&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;/span&gt;: str,&lt;br&gt;               password&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;: str,&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;       description&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;: str): Entry&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="174" width="310" y="116" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
